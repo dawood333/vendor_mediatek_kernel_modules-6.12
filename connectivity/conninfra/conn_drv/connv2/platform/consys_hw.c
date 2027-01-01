@@ -56,7 +56,13 @@ enum conninfra_pwr_on_rollback_type {
  ********************************************************************************
  */
 
-static int get_consys_platform_ops(struct platform_device *pdev);
+static static int get_consys_platform_ops(struct platform_device *pdev);
+int consys_hw_dump_cpupcr(enum conn_dump_cpupcr_type dump_type, int times,
+			  unsigned long interval_us);
+static static int _consys_hw_pwr_on_rollback(enum conninfra_pwr_on_rollback_type type,
+				      unsigned int curr_status, unsigned int next_status);
+static static int consys_hw_tcxo_parser(struct platform_device *pdev);
+static static unsigned int consys_hw_drv_support(struct platform_device *pdev);
 
 static int _consys_hw_conninfra_wakeup(void);
 static void _consys_hw_conninfra_sleep(void);
@@ -703,8 +709,8 @@ int consys_hw_bus_clock_ctrl(enum consys_drv_type drv_type, unsigned int bus_clo
 int get_consys_platform_ops(struct platform_device *pdev)
 {
 
-	pr_info("[%s] --- [%x]of_node[%s][%s]", __func__,
-				pdev->dev.driver->of_match_table,
+	pr_info("[%s] --- [%p]of_node[%s][%s]", __func__,
+				(void *)pdev->dev.driver->of_match_table,
 				(pdev->dev.of_node != NULL ? pdev->dev.of_node->name : ""),
 				(pdev->dev.of_node != NULL ? pdev->dev.of_node->full_name : ""));
 
@@ -715,7 +721,7 @@ int get_consys_platform_ops(struct platform_device *pdev)
 		return -1;
 	}
 
-	pr_info("[%s] chipid=[%x] [%x]", __func__, g_conninfra_plat_data->chip_id,
+	pr_info("[%s] chipid=[%x] [%p]", __func__, g_conninfra_plat_data->chip_id,
 						g_conninfra_plat_data->hw_ops);
 	if (consys_hw_ops == NULL)
 		consys_hw_ops = (const struct consys_hw_ops_struct *)g_conninfra_plat_data->hw_ops;
