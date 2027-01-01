@@ -474,7 +474,7 @@ ssize_t connv2_coredump_emi_read(struct file *filp, char __user *buf, size_t cou
 		}
 		tmp_buf = (char*)osal_malloc(sizeof(char) * mcif_emi_size);
 		if (tmp_buf == NULL) {
-			pr_notice("[%s] allocate buf fail, size = %d",
+			pr_notice("[%s] allocate buf fail, size = %u",
 				__func__, mcif_emi_size);
 			iounmap(mcif_emi_virt_addr_base);
 			return size;
@@ -482,7 +482,7 @@ ssize_t connv2_coredump_emi_read(struct file *filp, char __user *buf, size_t cou
 		memcpy_fromio(tmp_buf, mcif_emi_virt_addr_base, mcif_emi_size);
 		retval = copy_to_user(buf + size, tmp_buf, mcif_emi_size);
 		if (retval != 0)
-			pr_notice("[%s] copy to user fail: %d", __func__, retval);
+			pr_notice("[%s] copy to user fail: %lu", __func__, retval);
 		iounmap(mcif_emi_virt_addr_base);
 
 		osal_free(tmp_buf);
@@ -564,7 +564,7 @@ int connv2_factory_testcase(uint8_t *buf, u32 buf_sz)
 
 	len = strlen(tmp_buf);
 	if (len > 0 && len < CONN_DUMP_TESTCASE_BUF_SIZE) {
-		if (snprintf(buf, buf_sz, "%s", tmp_buf, len) < 0)
+		if (snprintf(buf, buf_sz, "%s", tmp_buf) < 0)
 			pr_notice("[%s] snprintf fail", __func__);
 	} else
 		return -1;
