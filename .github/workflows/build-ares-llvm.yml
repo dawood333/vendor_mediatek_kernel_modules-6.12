@@ -59,10 +59,11 @@ jobs:
           LLVM: "1"
         run: |
           set -euxo pipefail
-          make -C kernel O="$GITHUB_WORKSPACE/out" ARCH=arm64 LLVM=1 ares_defconfig
-          make -C kernel O="$GITHUB_WORKSPACE/out" ARCH=arm64 LLVM=1 olddefconfig
-          make -C kernel O="$GITHUB_WORKSPACE/out" ARCH=arm64 LLVM=1 -j"$(nproc)" Image modules
-          make -C kernel O="$GITHUB_WORKSPACE/out" ARCH=arm64 LLVM=1 modules_prepare
+          mkdir -p build-logs
+          make -C kernel O="$GITHUB_WORKSPACE/out" ARCH=arm64 LLVM=1 ares_defconfig 2>&1 | tee build-logs/kernel-config.log
+          make -C kernel O="$GITHUB_WORKSPACE/out" ARCH=arm64 LLVM=1 olddefconfig 2>&1 | tee -a build-logs/kernel-config.log
+          make -C kernel O="$GITHUB_WORKSPACE/out" ARCH=arm64 LLVM=1 -j"$(nproc)" Image modules 2>&1 | tee build-logs/kernel-build.log
+          make -C kernel O="$GITHUB_WORKSPACE/out" ARCH=arm64 LLVM=1 modules_prepare 2>&1 | tee -a build-logs/kernel-build.log
           test -s out/arch/arm64/boot/Image
 
       - name: Build MT6893 connectivity and Mali modules
@@ -80,6 +81,7 @@ jobs:
           export KERNEL_SRC KERNEL_OUT
           export DEVICE_MODULES_PATH="$KERNEL_SRC"
           export DEVICE_MODULES_REL_DIR="../modules"
+          touch "$MODULES/Makefile.include"
           export MTK_PLATFORM_VERSION=mt6893
           export MTK_PLATFORM=mt6893
           export TARGET_BUILD_VARIANT=user
