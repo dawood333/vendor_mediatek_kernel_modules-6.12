@@ -27,7 +27,6 @@
 #include <linux/module.h>
 #if IS_ENABLED(CONFIG_DEBUG_FS) || IS_ENABLED(CONFIG_MALI_MTK_MGMM)
 #include <linux/debugfs.h>
-#include <linux/version_compat_defs.h>
 #endif
 #include <linux/mm.h>
 #include <linux/memory_group_manager.h>
