@@ -9,10 +9,8 @@
 #include <linux/module.h>
 #include <linux/errno.h>
 #include <linux/mm.h>
-#include <linux/cma.h>
 #include <linux/platform_device.h>
 #include <linux/of_device.h>
-#include <linux/of_reserved_mem.h>
 #include <linux/of_address.h>
 #include <linux/of.h>
 #include <linux/hashtable.h>
@@ -80,6 +78,10 @@ struct wifi_page_pool_context {
  *******************************************************************************
  */
 static void update_page_pool_page_num(void);
+void wifi_page_pool_set_page_num(uint32_t num);
+uint32_t wifi_page_pool_get_page_num(void);
+uint32_t wifi_page_pool_get_max_page_num(void);
+struct page *wifi_page_pool_alloc_page(void);
 static int wifi_page_pool_probe(struct platform_device *pdev);
 static void wifi_page_pool_remove(struct platform_device *pdev);
 static bool is_page_pool_empty(struct page_pool *pool);
@@ -234,8 +236,7 @@ static struct pp_mem_group *alloc_mem_group(uint32_t page_cnt)
 	if (page_cnt == 0)
 		return NULL;
 
-	pages = cma_alloc(pool_ctx.dev->cma_area, page_cnt,
-			  get_order(SZ_1M), GFP_KERNEL);
+	pages = alloc_pages(GFP_KERNEL | GFP_DMA32, get_order(SZ_1M));
 	if (!pages)
 		return NULL;
 
@@ -243,7 +244,7 @@ static struct pp_mem_group *alloc_mem_group(uint32_t page_cnt)
 	group = new_group(addr2key(kaddr));
 	if (!group) {
 		pr_info("%s: no free mem group", __func__);
-		cma_release(pool_ctx.dev->cma_area, pages, page_cnt);
+		__free_pages(pages, get_order(SZ_1M));
 		return NULL;
 	}
 	group->in_used = true;
@@ -312,8 +313,7 @@ static void free_mem_group_pages(struct pp_mem_group *group)
 
 	pages = virt_to_page(group->kaddr);
 	if (del_group(group->key)) {
-		cma_release(pool_ctx.dev->cma_area, pages,
-			    PAGE_POOL_ALLOC_PAGE_CNT);
+		__free_pages(pages, get_order(SZ_1M));
 		pool_ctx.total_groups_page_num -= page_cnt;
 	} else {
 		pr_info("%s: del group fail!", __func__);
@@ -432,7 +432,7 @@ static bool alloc_page_pool_cma_mem(void)
 	uint32_t alloc_cnt = 0, req_cnt = 0;
 	uint32_t alloc_page_cnt = PAGE_POOL_ALLOC_PAGE_CNT;
 
-	if (!pool_ctx.dev || !pool_ctx.dev->cma_area) {
+	if (!pool_ctx.dev) {
 		pr_info("%s: no cma_area", __func__);
 		return false;
 	}
@@ -573,7 +573,7 @@ static void release_page_pool_cma_mem(struct device *dev)
 	struct page *page = NULL;
 	unsigned long flags = 0;
 
-	if (!dev->cma_area)
+	if (!dev)
 		return;
 
 	while (true) {
@@ -675,18 +675,15 @@ static int page_pool_setup(struct platform_device *pdev)
 	node = pdev->dev.of_node;
 	if (!node) {
 		pr_info("%s: get wifi device node fail.", __func__);
-		of_node_put(node);
 		ret = -1;
 		goto exit;
 	}
-	of_node_put(node);
-
-	ret = of_reserved_mem_device_init(&pdev->dev);
-	if (ret) {
-		pr_info("%s: of_reserved_mem_device_init failed(%d).",
-			__func__, ret);
-	}
-	pool_ctx.is_cma_mem = pdev->dev.cma_area ? true : false;
+	/*
+	 * This driver is built as an external module on Linux 6.18.
+	 * cma_alloc()/cma_release() are not exported to modules, so use
+	 * the existing DMA-zone slab fallback instead of private CMA APIs.
+	 */
+	pool_ctx.is_cma_mem = false;
 
 	ret = of_property_read_u32(node, "emi-size", &rsv_mem_size);
 	if (!ret)
