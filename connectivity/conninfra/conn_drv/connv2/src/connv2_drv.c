@@ -20,6 +20,7 @@
 
 #include "osal.h"
 #include "conninfra_core.h"
+#include "connv2_drv.h"
 #include "conninfra_dbg.h"
 #include "consys_hw.h"
 #include "connsys_debug_utility.h"
@@ -418,6 +419,7 @@ ssize_t connv2_coredump_emi_read(struct file *filp, char __user *buf, size_t cou
 	unsigned int mcif_emi_size = 0;
 	phys_addr_t emi_dump_addr = 0;
 	phys_addr_t mcif_emi_dump_addr = 0;
+	phys_addr_t emi_map_addr;
 	void __iomem *emi_virt_addr_base;
 	void __iomem *mcif_emi_virt_addr_base;
 	char* tmp_buf = NULL;
@@ -433,21 +435,22 @@ ssize_t connv2_coredump_emi_read(struct file *filp, char __user *buf, size_t cou
 	size = end_offset - start_offset;
 
 	if (count != (size + mcif_emi_size) || end_offset < start_offset) {
-		pr_notice("[%s][0x%x,0x%x] connsys emi_size=0x%x, mcif emi size=0x%x but buf_size=0x%x",
+		pr_notice("[%s][0x%x,0x%x] connsys emi_size=0x%x, mcif emi size=0x%x but buf_size=0x%zx",
 			__func__, start_offset, end_offset,
 			size, mcif_emi_size, count);
 		return 0;
 	} else {
-		pr_info("[%s] base=[0x%x] [0x%x~0x%x] size=0x%x", __func__, emi_dump_addr, start_offset, end_offset, size);
-		emi_virt_addr_base = ioremap(emi_dump_addr + start_offset, size);
+		pr_info("[%s] base=[%pa] [0x%x~0x%x] size=0x%x", __func__, &emi_dump_addr, start_offset, end_offset, size);
+		emi_map_addr = emi_dump_addr + start_offset;
+		emi_virt_addr_base = ioremap(emi_map_addr, size);
 		if (emi_virt_addr_base == NULL) {
-			pr_notice("[%s] remap fail, addr=0x%x size=%d",
-				__func__, emi_dump_addr + start_offset, size);
+			pr_notice("[%s] remap fail, addr=%pa size=%u",
+				__func__, &emi_map_addr, size);
 			return 0;
 		}
 		tmp_buf = (char*)osal_malloc(sizeof(char) * size);
 		if (tmp_buf == NULL) {
-			pr_notice("[%s] allocate buf fail, size = %d",
+			pr_notice("[%s] allocate buf fail, size = %u",
 				__func__, size);
 			iounmap(emi_virt_addr_base);
 			return 0;
@@ -455,18 +458,18 @@ ssize_t connv2_coredump_emi_read(struct file *filp, char __user *buf, size_t cou
 		memcpy_fromio(tmp_buf, emi_virt_addr_base, size);
 		retval = copy_to_user(buf, tmp_buf, size);
 		if (retval != 0)
-			pr_notice("[%s] copy to user fail: %d", __func__, retval);
+			pr_notice("[%s] copy to user fail: %lu", __func__, retval);
 		iounmap(emi_virt_addr_base);
 		osal_free(tmp_buf);
 
 		if (mcif_emi_size == 0)
 			return (size - retval);
 
-		pr_info("[%s] base=[0x%x] [0x%x~0x%x] size=0x%x", __func__, mcif_emi_dump_addr, 0, mcif_emi_size, mcif_emi_size);
+		pr_info("[%s] base=[%pa] [0x%x~0x%x] size=0x%x", __func__, &mcif_emi_dump_addr, 0, mcif_emi_size, mcif_emi_size);
 		mcif_emi_virt_addr_base = ioremap(mcif_emi_dump_addr, mcif_emi_size);
 		if (mcif_emi_virt_addr_base == NULL) {
-			pr_notice("[%s] remap fail, addr=0x%x size=%d",
-				__func__, mcif_emi_dump_addr, mcif_emi_size);
+			pr_notice("[%s] remap fail, addr=%pa size=%u",
+				__func__, &mcif_emi_dump_addr, mcif_emi_size);
 			return size;
 		}
 		tmp_buf = (char*)osal_malloc(sizeof(char) * mcif_emi_size);
@@ -540,7 +543,7 @@ int connv2_get_chip_info(uint8_t *buf, u32 buf_sz, int param2, int param3)
 
 	len = strlen(tmp_buf);
 	if (len > 0 && len < CONN_DUMP_CHIP_INFO_BUF_SIZE) {
-		if (snprintf(buf, buf_sz, "%s", tmp_buf, len) < 0)
+		if (snprintf(buf, buf_sz, "%s", tmp_buf) < 0)
 			pr_notice("[%s] snprintf fail", __func__);
 	} else
 		return -1;
@@ -647,8 +650,8 @@ int mtk_conninfra_probe(struct platform_device *pdev)
 		return -1;
 	}
 
-	pr_info("[%s] --- [%x][%x] of_node[%s][%s]", __func__,
-				pdev->dev.driver->of_match_table, apconninfra_of_ids,
+	pr_info("[%s] --- [%p][%p] of_node[%s][%s]", __func__,
+				(void *)pdev->dev.driver->of_match_table, (void *)apconninfra_of_ids,
 				(pdev->dev.of_node != NULL ? pdev->dev.of_node->name : ""),
 				(pdev->dev.of_node != NULL ? pdev->dev.of_node->full_name : ""));
 
