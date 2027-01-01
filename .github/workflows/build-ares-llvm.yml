@@ -94,13 +94,13 @@ jobs:
             echo "$name=$rc" >> build-logs/status.txt
             return 0
           }
-          run_build conninfra make -C "$KERNEL_SRC" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 M="$MODULES/connectivity/conninfra" CONFIG_MTK_COMBO_CHIP_CONSYS_6893=y modules
-          run_build connfem make -C "$KERNEL_SRC" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 M="$MODULES/connectivity/connfem" CFG_CONNFEM_PLAT=mt6893 modules
-          run_build bt_mt6893 make -C "$KERNEL_SRC" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 M="$MODULES/connectivity/bt/mt66xx/6893" BT_PLATFORM=6893 CONFIG_MTK_COMBO_CHIP_CONSYS_6893=y KBUILD_EXTRA_SYMBOLS="$MODULES/connectivity/conninfra/Module.symvers $MODULES/connectivity/connfem/Module.symvers" modules
-          run_build wlan_page_pool make -C "$KERNEL_SRC" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 M="$MODULES/connectivity/wlan/adaptor/wlan_page_pool" modules
-          run_build wlan_adaptor_connac2x make -C "$KERNEL_SRC" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 M="$MODULES/connectivity/wlan/adaptor/build/connac2x" KBUILD_EXTRA_SYMBOLS="$MODULES/connectivity/conninfra/Module.symvers" modules
-          run_build wlan_gen4m_6893 make -C "$KERNEL_SRC" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 M="$MODULES/connectivity/wlan/core/gen4m" MODULE_NAME=wlan_drv_gen4m_6893 SEGMENT=SP KBUILD_EXTRA_SYMBOLS="$MODULES/connectivity/conninfra/Module.symvers $MODULES/connectivity/wlan/adaptor/build/connac2x/Module.symvers $MODULES/connectivity/wlan/adaptor/wlan_page_pool/Module.symvers" modules
-          run_build mali_r49p1 make -C "$KERNEL_SRC" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 M="$MODULES/gpu" MTK_PLATFORM_VERSION=mt6893 MTK_PLATFORM=mt6893 CONFIG_MTK_GPU_SUPPORT=m CONFIG_MALI_MEMORY_GROUP_MANAGER=y CONFIG_MALI_PROTECTED_MEMORY_ALLOCATOR=y modules
+          run_build conninfra make -C "$MODULES/connectivity/conninfra" KERNEL_SRC="$KERNEL_SRC" KERNEL_OUT="$KERNEL_OUT" DEVICE_MODULES_REL_DIR=../modules ARCH=arm64 LLVM=1 CONFIG_MTK_COMBO_CHIP_CONSYS_6893=y modules
+          run_build connfem make -C "$MODULES/connectivity/connfem" KERNEL_SRC="$KERNEL_SRC" KERNEL_OUT="$KERNEL_OUT" ARCH=arm64 LLVM=1 CFG_CONNFEM_PLAT=mt6893 modules
+          run_build bt_mt6893 make -C "$MODULES/connectivity/bt/mt66xx/6893" KERNEL_SRC="$KERNEL_SRC" KERNEL_OUT="$KERNEL_OUT" DEVICE_MODULES_REL_DIR=../modules ARCH=arm64 LLVM=1 CONFIG_MTK_COMBO_CHIP_CONSYS_6893=y KBUILD_EXTRA_SYMBOLS="$MODULES/connectivity/conninfra/Module.symvers $MODULES/connectivity/connfem/Module.symvers" modules
+          run_build wlan_page_pool make -C "$MODULES/connectivity/wlan/adaptor/wlan_page_pool" KERNEL_SRC="$KERNEL_SRC" KERNEL_OUT="$KERNEL_OUT" DEVICE_MODULES_REL_DIR=../modules ARCH=arm64 LLVM=1 modules
+          run_build wlan_adaptor_connac2x make -C "$MODULES/connectivity/wlan/adaptor/build/connac2x" KERNEL_SRC="$KERNEL_SRC" KERNEL_OUT="$KERNEL_OUT" DEVICE_MODULES_REL_DIR=../modules ARCH=arm64 LLVM=1 KBUILD_EXTRA_SYMBOLS="$MODULES/connectivity/conninfra/Module.symvers" modules
+          run_build wlan_gen4m_6893 make -C "$MODULES/connectivity/wlan/core/gen4m" KERNEL_SRC="$KERNEL_SRC" KERNEL_OUT="$KERNEL_OUT" DEVICE_MODULES_REL_DIR=../modules ARCH=arm64 LLVM=1 MODULE_NAME=wlan_drv_gen4m_6893 SEGMENT=SP KBUILD_EXTRA_SYMBOLS="$MODULES/connectivity/conninfra/Module.symvers $MODULES/connectivity/wlan/adaptor/build/connac2x/Module.symvers $MODULES/connectivity/wlan/adaptor/wlan_page_pool/Module.symvers" modules
+          run_build mali_r49p1 make -C "$MODULES/gpu" KERNEL_SRC="$KERNEL_SRC" KERNEL_OUT="$KERNEL_OUT" DEVICE_MODULES_REL_DIR=../modules ARCH=arm64 LLVM=1 MTK_PLATFORM_VERSION=mt6893 MTK_PLATFORM=mt6893 CONFIG_MTK_GPU_SUPPORT=m CONFIG_MALI_MEMORY_GROUP_MANAGER=y CONFIG_MALI_PROTECTED_MEMORY_ALLOCATOR=y modules
           find "$MODULES" -type f -name '*.ko' -print -exec cp --parents '{}' build-logs/ \;
           exit 0
 
