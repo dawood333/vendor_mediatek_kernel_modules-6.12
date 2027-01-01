@@ -1,0 +1,117 @@
+name: Build Ares MT6893 modules (LLVM 23.1.7)
+
+on:
+  push:
+    branches:
+      - android17-6.18.48
+    paths:
+      - '.github/workflows/build-ares-llvm.yml'
+      - 'connectivity/**'
+      - 'gpu/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ares-llvm2317-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout MediaTek modules
+        uses: actions/checkout@v4
+        with:
+          ref: android17-6.18.48
+          path: modules
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential ca-certificates ccache curl flex git libelf-dev libssl-dev lld make pahole python3 rsync zstd
+
+      - name: Install official LLVM 23.1.7
+        run: |
+          set -euxo pipefail
+          curl -fL --retry 5 --retry-delay 3 \
+            https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/LLVM-23.1.7-Linux-X64.tar.zst \
+            -o /tmp/llvm-23.1.7.tar.zst
+          sudo mkdir -p /opt/llvm-23.1.7
+          sudo tar --use-compress-program=unzstd -xf /tmp/llvm-23.1.7.tar.zst -C /opt/llvm-23.1.7 --strip-components=1
+          echo "/opt/llvm-23.1.7/bin" >> "$GITHUB_PATH"
+          /opt/llvm-23.1.7/bin/clang --version
+          /opt/llvm-23.1.7/bin/ld.lld --version
+
+      - name: Checkout Ares Linux 6.18.48 kernel
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/dawood333/kernel_xiaomi_ares_mainline.git kernel
+          git -C kernel checkout master
+          git -C kernel log -1 --format='%H %s' | tee kernel-revision.txt
+          grep -E '^(VERSION|PATCHLEVEL|SUBLEVEL) = ' kernel/Makefile
+
+      - name: Configure and build Ares kernel
+        id: kernel
+        env:
+          ARCH: arm64
+          LLVM: "1"
+        run: |
+          set -euxo pipefail
+          make -C kernel O="$GITHUB_WORKSPACE/out" ARCH=arm64 LLVM=1 ares_defconfig
+          make -C kernel O="$GITHUB_WORKSPACE/out" ARCH=arm64 LLVM=1 olddefconfig
+          make -C kernel O="$GITHUB_WORKSPACE/out" ARCH=arm64 LLVM=1 -j"$(nproc)" Image modules
+          make -C kernel O="$GITHUB_WORKSPACE/out" ARCH=arm64 LLVM=1 modules_prepare
+          test -s out/arch/arm64/boot/Image
+
+      - name: Build MT6893 connectivity and Mali modules
+        id: modules
+        continue-on-error: true
+        env:
+          ARCH: arm64
+          LLVM: "1"
+        run: |
+          set +e
+          mkdir -p build-logs
+          KERNEL_SRC="$GITHUB_WORKSPACE/kernel"
+          KERNEL_OUT="$GITHUB_WORKSPACE/out"
+          MODULES="$GITHUB_WORKSPACE/modules"
+          export KERNEL_SRC KERNEL_OUT
+          export DEVICE_MODULES_PATH="$KERNEL_SRC"
+          export DEVICE_MODULES_REL_DIR="../modules"
+          export MTK_PLATFORM_VERSION=mt6893
+          export MTK_PLATFORM=mt6893
+          export TARGET_BUILD_VARIANT=user
+          run_build() {
+            name="$1"; shift
+            echo "===== $name =====" | tee "build-logs/$name.log"
+            "$@" >> "build-logs/$name.log" 2>&1
+            rc=$?
+            echo "EXIT_CODE=$rc" | tee -a "build-logs/$name.log"
+            echo "$name=$rc" >> build-logs/status.txt
+            return 0
+          }
+          run_build conninfra make -C "$KERNEL_SRC" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 M="$MODULES/connectivity/conninfra" CONFIG_MTK_COMBO_CHIP_CONSYS_6893=y modules
+          run_build connfem make -C "$KERNEL_SRC" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 M="$MODULES/connectivity/connfem" CFG_CONNFEM_PLAT=mt6893 modules
+          run_build bt_mt6893 make -C "$KERNEL_SRC" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 M="$MODULES/connectivity/bt/mt66xx/6893" BT_PLATFORM=6893 CONFIG_MTK_COMBO_CHIP_CONSYS_6893=y KBUILD_EXTRA_SYMBOLS="$MODULES/connectivity/conninfra/Module.symvers $MODULES/connectivity/connfem/Module.symvers" modules
+          run_build wlan_page_pool make -C "$KERNEL_SRC" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 M="$MODULES/connectivity/wlan/adaptor/wlan_page_pool" modules
+          run_build wlan_adaptor_connac2x make -C "$KERNEL_SRC" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 M="$MODULES/connectivity/wlan/adaptor/build/connac2x" KBUILD_EXTRA_SYMBOLS="$MODULES/connectivity/conninfra/Module.symvers" modules
+          run_build wlan_gen4m_6893 make -C "$KERNEL_SRC" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 M="$MODULES/connectivity/wlan/core/gen4m" MODULE_NAME=wlan_drv_gen4m_6893 SEGMENT=SP KBUILD_EXTRA_SYMBOLS="$MODULES/connectivity/conninfra/Module.symvers $MODULES/connectivity/wlan/adaptor/build/connac2x/Module.symvers $MODULES/connectivity/wlan/adaptor/wlan_page_pool/Module.symvers" modules
+          run_build mali_r49p1 make -C "$KERNEL_SRC" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 M="$MODULES/gpu" MTK_PLATFORM_VERSION=mt6893 MTK_PLATFORM=mt6893 CONFIG_MTK_GPU_SUPPORT=m CONFIG_MALI_MEMORY_GROUP_MANAGER=y CONFIG_MALI_PROTECTED_MEMORY_ALLOCATOR=y modules
+          find "$MODULES" -type f -name '*.ko' -print -exec cp --parents '{}' build-logs/ \;
+          exit 0
+
+      - name: Upload kernel, modules and build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ares-mt6893-linux-6.18.48-llvm-23.1.7
+          path: |
+            out/arch/arm64/boot/Image
+            out/Module.symvers
+            modules/**/*.ko
+            build-logs/
+            kernel-revision.txt
+          if-no-files-found: warn
+          retention-days: 14
