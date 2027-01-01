@@ -56,7 +56,7 @@ enum conninfra_pwr_on_rollback_type {
  ********************************************************************************
  */
 
-static static int get_consys_platform_ops(struct platform_device *pdev);
+static int get_consys_platform_ops(struct platform_device *pdev);
 int consys_hw_dump_cpupcr(enum conn_dump_cpupcr_type dump_type, int times,
 			  unsigned long interval_us);
 static int _consys_hw_pwr_on_rollback(enum conninfra_pwr_on_rollback_type type,
