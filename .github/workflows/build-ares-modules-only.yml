@@ -99,7 +99,7 @@ jobs:
             if [ "$rc" -ne 0 ]; then failures=$((failures + 1)); fi
           }
 
-          # Force the ConnInfra Kbuild path variables; OSAL mainline compatibility fixes are applied. This vendor Kbuild
+          # Force the ConnInfra Kbuild path variables; OSAL mainline timer_delete compatibility fixes are applied. This vendor Kbuild
           # computes $(src) as "." in this external-module invocation, so
           # deriving KO_CODE_PATH from $(src) incorrectly points into kernel/.
           CONNINFRA_DIR="$MODULES/connectivity/conninfra"
