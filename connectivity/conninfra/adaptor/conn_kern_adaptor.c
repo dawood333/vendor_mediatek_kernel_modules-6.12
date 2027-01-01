@@ -11,6 +11,7 @@
 #include <linux/version.h>
 
 #include "osal.h"
+#include "conn_kern_adaptor.h"
 #if defined(CONNINFRA_PLAT_ALPS) && CONNINFRA_PLAT_ALPS
 #include "wmt_build_in_adapter.h"
 #endif
