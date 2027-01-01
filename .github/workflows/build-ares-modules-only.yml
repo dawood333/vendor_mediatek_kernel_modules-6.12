@@ -6,6 +6,7 @@ on:
       - android17-6.18.48
     paths:
       - '.github/workflows/build-ares-modules-only.yml'
+      - 'connectivity/conninfra/**'
   workflow_dispatch:
     inputs:
       kernel_run_id:
