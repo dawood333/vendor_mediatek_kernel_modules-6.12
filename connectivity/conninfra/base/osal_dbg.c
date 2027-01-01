@@ -6,6 +6,7 @@
 #include <linux/platform_device.h>
 #include <linux/types.h>
 #include <linux/version.h>
+#include "osal_dbg.h"
 
 #if IS_ENABLED(CONFIG_MTK_AEE_FEATURE)
 #include "aee.h"
