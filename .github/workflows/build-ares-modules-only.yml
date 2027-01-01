@@ -1,4 +1,5 @@
 name: Build Ares MT6893 vendor modules only (LLVM 23.1.7)
+# Re-run after ConnInfra public-prototype include fix
 
 on:
   push:
