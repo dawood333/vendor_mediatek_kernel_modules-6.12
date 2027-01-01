@@ -1,14 +1,10 @@
-name: Prepare Ares Linux 6.18.48 module build tree (LLVM 23.1.7)
+name: Prepare Ares Linux 6.18.48 module build tree (reuse existing kernel)
 
 on:
-  push:
-    branches:
-      - android17-6.18.48
-    paths:
-      - '.github/workflows/build-ares-llvm.yml'
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -18,8 +14,17 @@ concurrency:
 jobs:
   prepare:
     runs-on: ubuntu-24.04
-    timeout-minutes: 360
+    timeout-minutes: 180
     steps:
+      - name: Download the already-built Ares kernel outputs
+        uses: actions/download-artifact@v4
+        with:
+          name: ares-mt6893-linux-6.18.48-llvm-23.1.7
+          run-id: 53156680402
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: previous-build
+
       - name: Install build dependencies
         run: |
           sudo apt-get update
@@ -38,33 +43,37 @@ jobs:
           /opt/llvm-23.1.7/bin/clang --version
           /opt/llvm-23.1.7/bin/ld.lld --version
 
-      - name: Checkout Ares Linux 6.18.48 kernel
-        run: |
-          git clone --filter=blob:none --no-checkout https://github.com/dawood333/kernel_xiaomi_ares_mainline.git kernel
-          git -C kernel checkout master
-          git -C kernel rev-parse HEAD | tee kernel-revision.txt
-          grep -E '^(VERSION|PATCHLEVEL|SUBLEVEL) = ' kernel/Makefile
-
-      - name: Configure and build Ares kernel preparation tree
+      - name: Checkout the exact source used for the existing kernel build
         run: |
           set -euxo pipefail
-          mkdir -p build-logs
+          KERNEL_REV="$(awk '{print $1}' previous-build/kernel-revision.txt)"
+          test -n "$KERNEL_REV"
+          git clone --filter=blob:none https://github.com/dawood333/kernel_xiaomi_ares_mainline.git kernel
+          git -C kernel checkout "$KERNEL_REV"
+          printf '%s\n' "$KERNEL_REV" | tee kernel-revision.txt
+          grep -E '^(VERSION|PATCHLEVEL|SUBLEVEL) = ' kernel/Makefile
+
+      - name: Generate module headers without rebuilding Image
+        run: |
+          set -euxo pipefail
+          mkdir -p build-logs out/arch/arm64/boot
+          cp previous-build/out/Module.symvers out/Module.symvers
+          cp previous-build/out/arch/arm64/boot/Image out/arch/arm64/boot/Image
           make -C kernel O="$GITHUB_WORKSPACE/out" ARCH=arm64 LLVM=1 ares_defconfig 2>&1 | tee build-logs/kernel-config.log
           make -C kernel O="$GITHUB_WORKSPACE/out" ARCH=arm64 LLVM=1 olddefconfig 2>&1 | tee -a build-logs/kernel-config.log
-          make -C kernel O="$GITHUB_WORKSPACE/out" ARCH=arm64 LLVM=1 -j"$(nproc)" Image modules 2>&1 | tee build-logs/kernel-build.log
-          make -C kernel O="$GITHUB_WORKSPACE/out" ARCH=arm64 LLVM=1 modules_prepare 2>&1 | tee -a build-logs/kernel-build.log
-          test -s out/arch/arm64/boot/Image
+          make -C kernel O="$GITHUB_WORKSPACE/out" ARCH=arm64 LLVM=1 -j"$(nproc)" modules_prepare 2>&1 | tee build-logs/modules-prepare.log
           test -s out/Module.symvers
+          test -s out/include/generated/autoconf.h
+          test -s out/arch/arm64/boot/Image
           tar --zstd -cf kernel-build-env.tar.zst out
 
-      - name: Upload prepared kernel build environment
+      - name: Upload prepared module build environment
         uses: actions/upload-artifact@v4
         with:
           name: ares-kernel-env-6.18.48-llvm-23.1.7
           path: |
             kernel-build-env.tar.zst
             kernel-revision.txt
-            out/arch/arm64/boot/Image
             build-logs/
           if-no-files-found: error
           retention-days: 14
