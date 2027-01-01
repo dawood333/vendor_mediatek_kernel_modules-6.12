@@ -40,9 +40,8 @@ jobs:
             https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/LLVM-23.1.7-Linux-X64.tar.zst \
             -o /tmp/llvm-23.1.7.tar.zst
           sudo mkdir -p /opt/llvm-23.1.7
-          zstd -d --long=30 --memory=2048MB /tmp/llvm-23.1.7.tar.zst -o /tmp/llvm-23.1.7.tar
-          sudo tar -xf /tmp/llvm-23.1.7.tar -C /opt/llvm-23.1.7 --strip-components=1
-          rm -f /tmp/llvm-23.1.7.tar /tmp/llvm-23.1.7.tar.zst
+          zstd -d --long=30 --memory=2048MB -c /tmp/llvm-23.1.7.tar.zst | sudo tar -xf - -C /opt/llvm-23.1.7 --strip-components=1
+          rm -f /tmp/llvm-23.1.7.tar.zst
           echo "/opt/llvm-23.1.7/bin" >> "$GITHUB_PATH"
           /opt/llvm-23.1.7/bin/clang --version
           /opt/llvm-23.1.7/bin/ld.lld --version
