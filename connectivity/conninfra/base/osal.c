@@ -41,6 +41,7 @@
 #include <linux/vmalloc.h>
 #include <asm/current.h>
 #include <linux/kfifo.h>
+#include <linux/timer.h>
 #if defined(CONNINFRA_PLAT_ALPS) && CONNINFRA_PLAT_ALPS
 #include "connectivity_build_in_adapter.h"
 #endif
@@ -209,7 +210,11 @@ int osal_memcmp(const void *buf1, const void *buf2, unsigned int len)
 
 void osal_dump_thread_state(const unsigned char *name)
 {
-	return connectivity_export_dump_thread_state(name);
+#if defined(CONNINFRA_PLAT_ALPS) && CONNINFRA_PLAT_ALPS
+	connectivity_export_dump_thread_state(name);
+#else
+	(void)name;
+#endif
 }
 
 static inline bool __osal_is_valid_thread(P_OSAL_THREAD pThread)
@@ -743,7 +748,7 @@ int osal_timer_modify(P_OSAL_TIMER pTimer, unsigned int ms)
 	return 0;
 }
 
-int _osal_fifo_init(OSAL_FIFO *pFifo, unsigned char *buf, unsigned int size)
+static int _osal_fifo_init(OSAL_FIFO *pFifo, unsigned char *buf, unsigned int size)
 {
 	struct kfifo *fifo = NULL;
 	int ret = -1;
@@ -777,7 +782,7 @@ int _osal_fifo_init(OSAL_FIFO *pFifo, unsigned char *buf, unsigned int size)
 	return (ret < 0) ? (-1) : (0);
 }
 
-int _osal_fifo_deinit(OSAL_FIFO *pFifo)
+static int _osal_fifo_deinit(OSAL_FIFO *pFifo)
 {
 	struct kfifo *fifo = NULL;
 
@@ -795,7 +800,7 @@ int _osal_fifo_deinit(OSAL_FIFO *pFifo)
 	return 0;
 }
 
-int _osal_fifo_size(OSAL_FIFO *pFifo)
+static int _osal_fifo_size(OSAL_FIFO *pFifo)
 {
 	struct kfifo *fifo = NULL;
 	int ret = 0;
@@ -815,7 +820,7 @@ int _osal_fifo_size(OSAL_FIFO *pFifo)
 }
 
 /*returns unused bytes in fifo*/
-int _osal_fifo_avail_size(OSAL_FIFO *pFifo)
+static int _osal_fifo_avail_size(OSAL_FIFO *pFifo)
 {
 	struct kfifo *fifo = NULL;
 	int ret = 0;
@@ -835,7 +840,7 @@ int _osal_fifo_avail_size(OSAL_FIFO *pFifo)
 }
 
 /*returns used bytes in fifo*/
-int _osal_fifo_len(OSAL_FIFO *pFifo)
+static int _osal_fifo_len(OSAL_FIFO *pFifo)
 {
 	struct kfifo *fifo = NULL;
 	int ret = 0;
@@ -854,7 +859,7 @@ int _osal_fifo_len(OSAL_FIFO *pFifo)
 	return ret;
 }
 
-int _osal_fifo_is_empty(OSAL_FIFO *pFifo)
+static int _osal_fifo_is_empty(OSAL_FIFO *pFifo)
 {
 	struct kfifo *fifo = NULL;
 	int ret = 0;
@@ -873,7 +878,7 @@ int _osal_fifo_is_empty(OSAL_FIFO *pFifo)
 	return ret;
 }
 
-int _osal_fifo_is_full(OSAL_FIFO *pFifo)
+static int _osal_fifo_is_full(OSAL_FIFO *pFifo)
 {
 	struct kfifo *fifo = NULL;
 	int ret = 0;
@@ -892,7 +897,7 @@ int _osal_fifo_is_full(OSAL_FIFO *pFifo)
 	return ret;
 }
 
-int _osal_fifo_data_in(OSAL_FIFO *pFifo, const void *buf, unsigned int len)
+static int _osal_fifo_data_in(OSAL_FIFO *pFifo, const void *buf, unsigned int len)
 {
 	struct kfifo *fifo = NULL;
 	int ret = 0;
@@ -917,7 +922,7 @@ int _osal_fifo_data_in(OSAL_FIFO *pFifo, const void *buf, unsigned int len)
 	return ret;
 }
 
-int _osal_fifo_data_out(OSAL_FIFO *pFifo, void *buf, unsigned int len)
+static int _osal_fifo_data_out(OSAL_FIFO *pFifo, void *buf, unsigned int len)
 {
 	struct kfifo *fifo = NULL;
 	int ret = 0;
@@ -942,7 +947,7 @@ int _osal_fifo_data_out(OSAL_FIFO *pFifo, void *buf, unsigned int len)
 	return ret;
 }
 
-int _osal_fifo_reset(OSAL_FIFO *pFifo)
+static int _osal_fifo_reset(OSAL_FIFO *pFifo)
 {
 	struct kfifo *fifo = NULL;
 
