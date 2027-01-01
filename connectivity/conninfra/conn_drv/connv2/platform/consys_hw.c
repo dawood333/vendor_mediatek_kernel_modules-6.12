@@ -59,10 +59,10 @@ enum conninfra_pwr_on_rollback_type {
 static static int get_consys_platform_ops(struct platform_device *pdev);
 int consys_hw_dump_cpupcr(enum conn_dump_cpupcr_type dump_type, int times,
 			  unsigned long interval_us);
-static static int _consys_hw_pwr_on_rollback(enum conninfra_pwr_on_rollback_type type,
+static int _consys_hw_pwr_on_rollback(enum conninfra_pwr_on_rollback_type type,
 				      unsigned int curr_status, unsigned int next_status);
-static static int consys_hw_tcxo_parser(struct platform_device *pdev);
-static static unsigned int consys_hw_drv_support(struct platform_device *pdev);
+static int consys_hw_tcxo_parser(struct platform_device *pdev);
+static unsigned int consys_hw_drv_support(struct platform_device *pdev);
 
 static int _consys_hw_conninfra_wakeup(void);
 static void _consys_hw_conninfra_sleep(void);
@@ -227,7 +227,7 @@ int consys_hw_pwr_off(unsigned int curr_status, unsigned int off_radio)
 	return 0;
 }
 
-int _consys_hw_pwr_on_rollback(enum conninfra_pwr_on_rollback_type type,
+static int _consys_hw_pwr_on_rollback(enum conninfra_pwr_on_rollback_type type,
 						unsigned int curr_status, unsigned int next_status)
 {
 	int ret;
@@ -733,7 +733,7 @@ int get_consys_platform_ops(struct platform_device *pdev)
 	return 0;
 }
 
-int consys_hw_tcxo_parser(struct platform_device *pdev)
+static int consys_hw_tcxo_parser(struct platform_device *pdev)
 {
 	int ret = 0;
 	int pinmux = 0;
@@ -825,7 +825,7 @@ void consys_hw_set_mcu_control(int type, bool onoff)
 		pr_notice("consys_plt_set_mcu_control not supported\n");
 }
 
-unsigned int consys_hw_drv_support(struct platform_device *pdev)
+static unsigned int consys_hw_drv_support(struct platform_device *pdev)
 {
 	int ret = 0;
 	const char *drv_list[CONNDRV_TYPE_MAX];
