@@ -6,6 +6,7 @@
 #ifndef _CONNV2_DRV_H_
 #define _CONNV2_DRV_H_
 
+u32 connv2_chipid_get(void);
 int connv2_drv_init(void);
 int connv2_drv_deinit(void);
 
