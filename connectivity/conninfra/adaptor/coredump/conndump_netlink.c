@@ -326,7 +326,7 @@ int conndump_netlink_init(int conn_type, void* dump_ctx, struct netlink_event_cb
 	return 0;
 }
 
-int conndump_netlink_msg_send(struct dump_netlink_ctx* ctx, char* tag, char* buf, unsigned int length, pid_t pid, unsigned int seq)
+static int conndump_netlink_msg_send(struct dump_netlink_ctx* ctx, char* tag, char* buf, unsigned int length, pid_t pid, unsigned int seq)
 {
 	struct sk_buff *skb;
 	void* msg_head = NULL;
@@ -394,7 +394,7 @@ int conndump_netlink_msg_send(struct dump_netlink_ctx* ctx, char* tag, char* buf
  * RETURNS
  *
  *****************************************************************************/
-int conndump_netlink_send_to_native_internal(struct dump_netlink_ctx* ctx, char* tag, char* buf, unsigned int length)
+static int conndump_netlink_send_to_native_internal(struct dump_netlink_ctx* ctx, char* tag, char* buf, unsigned int length)
 {
 	int killed_num = 0;
 	int i, j, ret = 0;
@@ -498,8 +498,8 @@ int conndump_netlink_send_to_native(int conn_type, char* tag, char* buf, unsigne
 		ctx->cb.coredump_get_save_emi(ctx->coredump_ctx, &(s_emi->phy_emi_base),
 			&(s_emi->emi_size));
 		s_emi->check = true; // set status checked
-		pr_info("[%s] check save emi: phy_emi_base=[0x%x], emi_size=[0x%x]\n",
-			 __func__, s_emi->phy_emi_base, s_emi->emi_size);
+		pr_info("[%s] check save emi: phy_emi_base=[%pa], emi_size=[0x%zx]\n",
+			 __func__, &s_emi->phy_emi_base, s_emi->emi_size);
 
 		if (s_emi->emi_size != 0) {
 			if (s_emi->vir_emi_base == NULL)
