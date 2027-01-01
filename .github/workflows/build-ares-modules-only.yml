@@ -24,7 +24,7 @@ concurrency:
 jobs:
   modules:
     runs-on: ubuntu-24.04
-    timeout-minutes: 240
+    timeout-minutes: 240 # modules-only, no kernel image target
     steps:
       - name: Checkout MediaTek modules
         uses: actions/checkout@v4
