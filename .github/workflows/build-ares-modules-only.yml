@@ -123,7 +123,7 @@ jobs:
 
           run_build wlan_adaptor_connac2x make -C "$KERNEL_SRC" O="$KERNEL_OUT" M="$MODULES/connectivity/wlan/adaptor/build/connac2x" KO_PATH="$MODULES/connectivity/wlan/adaptor/build/connac2x" ARCH=arm64 LLVM=1 DEVICE_MODULES_PATH="$KERNEL_SRC" DEVICE_MODULES_REL_DIR="../modules" KBUILD_EXTRA_SYMBOLS="$CONNINFRA_DIR/Module.symvers" modules
 
-          run_build wlan_gen4m_6893 make -C "$KERNEL_SRC" O="$KERNEL_OUT" M="$MODULES/connectivity/wlan/core/gen4m" KO_CODE_PATH="$MODULES/connectivity/wlan/core/gen4m" ARCH=arm64 LLVM=1 DEVICE_MODULES_PATH="$KERNEL_SRC" DEVICE_MODULES_REL_DIR="../modules" MODULE_NAME=wlan_drv_gen4m_6893 SEGMENT=SP KBUILD_EXTRA_SYMBOLS="$CONNINFRA_DIR/Module.symvers $MODULES/connectivity/wlan/adaptor/build/connac2x/Module.symvers $MODULES/connectivity/wlan/adaptor/wlan_page_pool/Module.symvers" modules
+          run_build wlan_gen4m_6893 make -C "$KERNEL_SRC" O="$KERNEL_OUT" M="$MODULES/connectivity/wlan/core/gen4m" KO_CODE_PATH="$MODULES/connectivity/wlan/core/gen4m" ARCH=arm64 LLVM=1 DEVICE_MODULES_PATH="$KERNEL_SRC" DEVICE_MODULES_REL_DIR="../modules" CONFIG_MTK_AEE_FEATURE=n MODULE_NAME=wlan_drv_gen4m_6893 SEGMENT=SP KBUILD_EXTRA_SYMBOLS="$CONNINFRA_DIR/Module.symvers $MODULES/connectivity/wlan/adaptor/build/connac2x/Module.symvers $MODULES/connectivity/wlan/adaptor/wlan_page_pool/Module.symvers" modules
 
           run_build mali_r49p1 make -C "$KERNEL_SRC" O="$KERNEL_OUT" M="$MODULES/gpu" ARCH=arm64 LLVM=1 DEVICE_MODULES_PATH="$KERNEL_SRC" DEVICE_MODULES_REL_DIR="../modules" BUILD_RULE=OOT MTK_PLATFORM_VERSION=mt6893 MTK_PLATFORM=mt6893 CONFIG_MTK_GPU_SUPPORT=m CONFIG_MALI_MEMORY_GROUP_MANAGER=y CONFIG_MALI_PROTECTED_MEMORY_ALLOCATOR=y modules
 
