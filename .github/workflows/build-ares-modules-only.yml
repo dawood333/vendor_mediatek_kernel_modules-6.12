@@ -24,7 +24,7 @@ concurrency:
 jobs:
   modules:
     runs-on: ubuntu-24.04
-    timeout-minutes: 240 # modules-only, no kernel image target
+    timeout-minutes: 240
     steps:
       - name: Checkout MediaTek modules
         uses: actions/checkout@v4
@@ -98,19 +98,21 @@ jobs:
             if [ "$rc" -ne 0 ]; then failures=$((failures + 1)); fi
           }
 
-          # Relative M= paths are intentional: these vendor Kbuild files derive
-          # their include paths from $(src) relative to the kernel source tree.
-          run_build conninfra make -C "$KERNEL_SRC" O="$KERNEL_OUT" M="$MODULES/connectivity/conninfra" ARCH=arm64 LLVM=1 DEVICE_MODULES_PATH="$KERNEL_SRC" DEVICE_MODULES_REL_DIR=../modules TARGET_BUILD_VARIANT=user CONFIG_MTK_COMBO_CHIP_CONSYS_6893=y modules
+          # Force the ConnInfra Kbuild path variables. This vendor Kbuild
+          # computes $(src) as "." in this external-module invocation, so
+          # deriving KO_CODE_PATH from $(src) incorrectly points into kernel/.
+          CONNINFRA_DIR="$MODULES/connectivity/conninfra"
+          run_build conninfra make -C "$KERNEL_SRC" O="$KERNEL_OUT" M="$CONNINFRA_DIR" ARCH=arm64 LLVM=1 DEVICE_MODULES_PATH="$KERNEL_SRC" DEVICE_MODULES_REL_DIR="../modules" TARGET_BUILD_VARIANT=user CONFIG_MTK_COMBO_CHIP_CONSYS_6893=y KO_CODE_PATH="$CONNINFRA_DIR" PATH_TO_CONNINFRA_DRV="$CONNINFRA_DIR" modules
 
-          run_build bt_mt6893 make -C "$KERNEL_SRC" O="$KERNEL_OUT" M="$MODULES/connectivity/bt/mt66xx/6893" ARCH=arm64 LLVM=1 DEVICE_MODULES_PATH="$KERNEL_SRC" DEVICE_MODULES_REL_DIR=../modules CONFIG_MTK_COMBO_CHIP_CONSYS_6893=y KBUILD_EXTRA_SYMBOLS="$MODULES/connectivity/conninfra/Module.symvers" modules
+          run_build bt_mt6893 make -C "$KERNEL_SRC" O="$KERNEL_OUT" M="$MODULES/connectivity/bt/mt66xx/6893" ARCH=arm64 LLVM=1 DEVICE_MODULES_PATH="$KERNEL_SRC" DEVICE_MODULES_REL_DIR="../modules" CONFIG_MTK_COMBO_CHIP_CONSYS_6893=y KBUILD_EXTRA_SYMBOLS="$CONNINFRA_DIR/Module.symvers" modules
 
-          run_build wlan_page_pool make -C "$KERNEL_SRC" O="$KERNEL_OUT" M="$MODULES/connectivity/wlan/adaptor/wlan_page_pool" ARCH=arm64 LLVM=1 DEVICE_MODULES_PATH="$KERNEL_SRC" DEVICE_MODULES_REL_DIR=../modules modules
+          run_build wlan_page_pool make -C "$KERNEL_SRC" O="$KERNEL_OUT" M="$MODULES/connectivity/wlan/adaptor/wlan_page_pool" ARCH=arm64 LLVM=1 DEVICE_MODULES_PATH="$KERNEL_SRC" DEVICE_MODULES_REL_DIR="../modules" modules
 
-          run_build wlan_adaptor_connac2x make -C "$KERNEL_SRC" O="$KERNEL_OUT" M="$MODULES/connectivity/wlan/adaptor/build/connac2x" ARCH=arm64 LLVM=1 DEVICE_MODULES_PATH="$KERNEL_SRC" DEVICE_MODULES_REL_DIR=../modules KBUILD_EXTRA_SYMBOLS="$MODULES/connectivity/conninfra/Module.symvers" modules
+          run_build wlan_adaptor_connac2x make -C "$KERNEL_SRC" O="$KERNEL_OUT" M="$MODULES/connectivity/wlan/adaptor/build/connac2x" ARCH=arm64 LLVM=1 DEVICE_MODULES_PATH="$KERNEL_SRC" DEVICE_MODULES_REL_DIR="../modules" KBUILD_EXTRA_SYMBOLS="$CONNINFRA_DIR/Module.symvers" modules
 
-          run_build wlan_gen4m_6893 make -C "$KERNEL_SRC" O="$KERNEL_OUT" M="$MODULES/connectivity/wlan/core/gen4m" ARCH=arm64 LLVM=1 DEVICE_MODULES_PATH="$KERNEL_SRC" DEVICE_MODULES_REL_DIR=../modules MODULE_NAME=wlan_drv_gen4m_6893 SEGMENT=SP KBUILD_EXTRA_SYMBOLS="$MODULES/connectivity/conninfra/Module.symvers $MODULES/connectivity/wlan/adaptor/build/connac2x/Module.symvers $MODULES/connectivity/wlan/adaptor/wlan_page_pool/Module.symvers" modules
+          run_build wlan_gen4m_6893 make -C "$KERNEL_SRC" O="$KERNEL_OUT" M="$MODULES/connectivity/wlan/core/gen4m" ARCH=arm64 LLVM=1 DEVICE_MODULES_PATH="$KERNEL_SRC" DEVICE_MODULES_REL_DIR="../modules" MODULE_NAME=wlan_drv_gen4m_6893 SEGMENT=SP KBUILD_EXTRA_SYMBOLS="$CONNINFRA_DIR/Module.symvers $MODULES/connectivity/wlan/adaptor/build/connac2x/Module.symvers $MODULES/connectivity/wlan/adaptor/wlan_page_pool/Module.symvers" modules
 
-          run_build mali_r49p1 make -C "$KERNEL_SRC" O="$KERNEL_OUT" M="$MODULES/gpu" ARCH=arm64 LLVM=1 DEVICE_MODULES_PATH="$KERNEL_SRC" DEVICE_MODULES_REL_DIR=../modules BUILD_RULE=OOT MTK_PLATFORM_VERSION=mt6893 MTK_PLATFORM=mt6893 CONFIG_MTK_GPU_SUPPORT=m CONFIG_MALI_MEMORY_GROUP_MANAGER=y CONFIG_MALI_PROTECTED_MEMORY_ALLOCATOR=y modules
+          run_build mali_r49p1 make -C "$KERNEL_SRC" O="$KERNEL_OUT" M="$MODULES/gpu" ARCH=arm64 LLVM=1 DEVICE_MODULES_PATH="$KERNEL_SRC" DEVICE_MODULES_REL_DIR="../modules" BUILD_RULE=OOT MTK_PLATFORM_VERSION=mt6893 MTK_PLATFORM=mt6893 CONFIG_MTK_GPU_SUPPORT=m CONFIG_MALI_MEMORY_GROUP_MANAGER=y CONFIG_MALI_PROTECTED_MEMORY_ALLOCATOR=y modules
 
           find "$MODULES" -type f -name '*.ko' -exec cp --parents '{}' dist/ \;
           find dist -type f -name '*.ko' -print
