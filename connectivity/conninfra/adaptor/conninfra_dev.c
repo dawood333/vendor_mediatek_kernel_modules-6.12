@@ -115,6 +115,7 @@ static long conn_adaptor_dev_compat_ioctl(
 #endif
 
 static int conn_adaptor_dev_do_drv_init(void);
+static int conn_adaptor_kern_dbg_handler(int x, int y, int z, char *buf, int buf_sz);
 
 /*******************************************************************************
 *                            P U B L I C   D A T A
@@ -433,7 +434,7 @@ static int conn_adaptor_pm_notifier_callback(struct notifier_block *nb,
 	return NOTIFY_DONE;
 }
 
-int conn_adaptor_kern_dbg_handler(int x, int y, int z, char* buf, int buf_sz)
+static int conn_adaptor_kern_dbg_handler(int x, int y, int z, char *buf, int buf_sz)
 {
 	int offset = 0, sz, i;
 
