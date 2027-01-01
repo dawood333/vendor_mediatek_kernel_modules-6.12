@@ -1,4 +1,4 @@
-name: Build Ares MT6893 vendor modules only (LLVM 23.1.7)
+name: Build Ares MT6893 vendor modules only (Android Clang r547379 / 20.0.0)
 
 on:
   push:
@@ -47,18 +47,22 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison build-essential ca-certificates curl flex git libelf-dev libssl-dev lld make pahole python3 rsync zstd
 
-      - name: Install official LLVM 23.1.7
+      - name: Install Android Clang r547379 (20.0.0)
         run: |
           set -euxo pipefail
+          CLANG_REV="ad834e67b1105d15ef907f6255d4c96e8e733f57"
+          CLANG_DIR="/opt/clang-r547379"
           curl -fL --retry 5 --retry-delay 3 \
-            https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/LLVM-23.1.7-Linux-X64.tar.zst \
-            -o /tmp/llvm-23.1.7.tar.zst
-          sudo mkdir -p /opt/llvm-23.1.7
-          zstd -d --long=30 --memory=2048MB -c /tmp/llvm-23.1.7.tar.zst | sudo tar -xf - -C /opt/llvm-23.1.7 --strip-components=1
-          rm -f /tmp/llvm-23.1.7.tar.zst
-          echo "/opt/llvm-23.1.7/bin" >> "$GITHUB_PATH"
-          /opt/llvm-23.1.7/bin/clang --version
-          /opt/llvm-23.1.7/bin/ld.lld --version
+            "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/${CLANG_REV}/clang-r547379.tar.gz" \
+            -o /tmp/clang-r547379.tar.gz
+          sudo mkdir -p "$CLANG_DIR"
+          sudo tar -xzf /tmp/clang-r547379.tar.gz -C "$CLANG_DIR"
+          rm -f /tmp/clang-r547379.tar.gz
+          echo "$CLANG_DIR/bin" >> "$GITHUB_PATH"
+          "$CLANG_DIR/bin/clang" --version | tee /tmp/clang-version.txt
+          grep -q "20.0.0" /tmp/clang-version.txt
+          "$CLANG_DIR/bin/ld.lld" --version
+          "$CLANG_DIR/bin/llvm-ar" --version
 
       - name: Restore exact kernel source revision and prepared output
         run: |
@@ -125,7 +129,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ares-mt6893-modules-linux-6.18.48-llvm-23.1.7
+          name: ares-mt6893-modules-linux-6.18.48-clang-r547379
           path: |
             dist/
             build-logs/
