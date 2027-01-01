@@ -15,7 +15,9 @@
 #include <linux/version.h>
 
 #include "conninfra.h"
+#if defined(CONFIG_MTK_WIFI_POWER_THROTTLING) && CONFIG_MTK_WIFI_POWER_THROTTLING
 #include "conn_power_throttling.h"
+#endif
 #include "btmtk_define.h"
 #include "btmtk_main.h"
 
