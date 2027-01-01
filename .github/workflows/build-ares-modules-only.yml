@@ -1,4 +1,4 @@
-name: Build Ares MT6893 vendor modules only (Android Clang r547379 / 20.0.0)
+name: Build Ares MT6893 vendor modules only (LLVM 23.1.7)
 
 on:
   push:
@@ -47,22 +47,22 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison build-essential ca-certificates curl flex git libelf-dev libssl-dev lld make pahole python3 rsync zstd
 
-      - name: Install Android Clang r547379 (20.0.0)
+      - name: Install LLVM 23.1.7 (match prepared kernel Image)
         run: |
           set -euxo pipefail
-          CLANG_REV="ad834e67b1105d15ef907f6255d4c96e8e733f57"
-          CLANG_DIR="/opt/clang-r547379"
-          curl -fL --retry 5 --retry-delay 3 \
-            "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/${CLANG_REV}/clang-r547379.tar.gz" \
-            -o /tmp/clang-r547379.tar.gz
-          sudo mkdir -p "$CLANG_DIR"
-          sudo tar -xzf /tmp/clang-r547379.tar.gz -C "$CLANG_DIR"
-          rm -f /tmp/clang-r547379.tar.gz
-          echo "$CLANG_DIR/bin" >> "$GITHUB_PATH"
-          "$CLANG_DIR/bin/clang" --version | tee /tmp/clang-version.txt
-          grep -q "20.0.0" /tmp/clang-version.txt
-          "$CLANG_DIR/bin/ld.lld" --version
-          "$CLANG_DIR/bin/llvm-ar" --version
+          LLVM_VERSION="23.1.7"
+          LLVM_DIR="/opt/llvm-${LLVM_VERSION}"
+          curl -fL --retry 5 --retry-delay 3 \\
+            "https://github.com/llvm/llvm-project/releases/download/llvmorg-${LLVM_VERSION}/LLVM-${LLVM_VERSION}-Linux-X64.tar.xz" \\
+            -o /tmp/llvm-${LLVM_VERSION}.tar.xz
+          sudo mkdir -p "$LLVM_DIR"
+          sudo tar -xJf /tmp/llvm-${LLVM_VERSION}.tar.xz --strip-components=1 -C "$LLVM_DIR"
+          rm -f /tmp/llvm-${LLVM_VERSION}.tar.xz
+          echo "$LLVM_DIR/bin" >> "$GITHUB_PATH"
+          "$LLVM_DIR/bin/clang" --version | tee /tmp/clang-version.txt
+          grep -q "23.1.7" /tmp/clang-version.txt
+          "$LLVM_DIR/bin/ld.lld" --version
+          "$LLVM_DIR/bin/llvm-ar" --version
 
       - name: Restore exact kernel source revision and prepared output
         run: |
@@ -129,7 +129,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ares-mt6893-modules-linux-6.18.48-clang-r547379
+          name: ares-mt6893-modules-linux-6.18.48-llvm-23.1.7
           path: |
             dist/
             build-logs/
