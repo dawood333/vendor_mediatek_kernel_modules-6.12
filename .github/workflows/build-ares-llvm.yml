@@ -1,6 +1,11 @@
 name: Prepare Ares Linux 6.18.48 module build tree (reuse existing kernel)
 
 on:
+  push:
+    branches:
+      - android17-6.18.48
+    paths:
+      - '.github/workflows/build-ares-llvm.yml'
   workflow_dispatch:
 
 permissions:
