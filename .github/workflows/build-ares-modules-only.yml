@@ -1,5 +1,5 @@
 name: Build Ares MT6893 vendor modules only (LLVM 23.1.7)
-# Re-run after ConnInfra coredump netlink fixes
+# Continue all six module builds after ConnV2 compatibility fixes
 
 on:
   push:
@@ -97,8 +97,11 @@ jobs:
             name="$1"
             shift
             echo "===== $name ====="
-            "$@" >"build-logs/$name.log" 2>&1
-            rc=$?
+            if "$@" >"build-logs/$name.log" 2>&1; then
+              rc=0
+            else
+              rc=$?
+            fi
             cat "build-logs/$name.log"
             echo "EXIT_CODE=$rc" | tee -a "build-logs/$name.log"
             if [ "$rc" -ne 0 ]; then failures=$((failures + 1)); fi
